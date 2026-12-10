@@ -1,0 +1,23 @@
+# Render Blueprint: creates the CRM web service and its database together.
+# In Render: New > Blueprint, pick this repository, enter a password when asked.
+services:
+  - type: web
+    name: handel-crm
+    runtime: node
+    plan: free            # change to "starter" so it never sleeps
+    buildCommand: npm install
+    startCommand: node server.js
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: handel-crm-db
+          property: connectionString
+      - key: APP_PASSWORD
+        sync: false       # Render asks you for this; it is your login password
+      - key: SESSION_SECRET
+        generateValue: true
+
+databases:
+  - name: handel-crm-db
+    plan: basic-256mb     # about $6/month; the free plan deletes the database after 30 days

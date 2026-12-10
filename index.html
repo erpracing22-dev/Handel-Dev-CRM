@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Handel Development CRM</title>
+<meta name="claude:search" content="A CRM for real estate wholesaling and land flipping. Track seller leads through a drag-and-drop deal pipeline, store property details, photos, comps, offers and deal numbers, run MAO and land offer calculators, manage a cash buyers list and follow-up tasks, and import lead or buyer lists pasted from a spreadsheet or a CSV file. Black sidebar app with burnt orange accents with white panels, like a lightweight Podio or REsimpli style deal tracker.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a working desk for deals: calm, exact, fast to scan, money right-aligned.
+IDEA: a deal jacket, the folder a wholesaler keeps per property, opened on a black desk.
+PICTURE: the pipeline board itself, cards with cover photo, address, numbers and motivation heat.
+COLOUR and TYPE: black #0d0d0d shell, white panels, warm grey #a3a3a3 info, burnt orange #e64a19 for hot and primary; Hanken Grotesk.
+LAYOUT: sidebar shell, one main view, a lead jacket that slides over at full height.
+*/
+:root{color-scheme:light dark;
+--sea:#0d0d0d;--sky:#a3a3a3;--pink:#e64a19;
+--bg:light-dark(#ffffff,#0a0a0a);--panel:light-dark(#ffffff,#161616);--soft:light-dark(#f2f2f2,#1c1c1c);
+--ink:light-dark(#0d0d0d,#f2f2f2);--mute:light-dark(#5e5e5e,#a0a0a0);--line:light-dark(#e0e0e0,#2c2c2c);
+--link:light-dark(#c4401f,#ff8a65);--ok:light-dark(#0f7b4f,#5fd8a0);--warn:light-dark(#a35a00,#ffc46b);--bad:light-dark(#c0264f,#ff7aa0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+a{color:var(--link)}
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+.side{background:var(--sea);color:#fff;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.brand{font-weight:300;font-size:24px;line-height:1.05;padding:0 10px 18px;letter-spacing:-.01em}.brand b{font-weight:700;color:var(--pink)}
+.nav{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:10px;color:#d6d6d6;text-decoration:none;font-weight:500}
+.nav:hover{background:#1f1f1f}.nav.on{background:#fff;color:var(--sea)}
+.nav .n{margin-left:auto;font-size:13px;background:#2b2b2b;color:#fff;border-radius:99px;padding:1px 8px}.nav.on .n{background:var(--pink)}
+.side .foot{margin-top:auto;font-size:13px;color:#8f8f8f;padding:10px}
+main{padding:clamp(18px,3vw,36px) max(3vw,16px);max-width:1400px;width:100%}
+.top{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:20px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;margin:0;font-weight:600;letter-spacing:-.015em;text-wrap:balance}
+h2{font-size:20px;margin:0 0 12px;font-weight:600}
+h3{font-size:16px;margin:18px 0 8px;font-weight:600}
+.sp{flex:1}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{border-color:var(--mute)}.btn.p{background:var(--pink);border-color:var(--pink);color:#fff}.btn.s{min-height:36px;padding:0 12px;font-size:14px}
+.btn.x{border:0;background:none;color:var(--bad)}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+input,select,textarea{width:100%;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg);font-size:16px}
+textarea{min-height:84px;resize:vertical}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute);font-weight:500}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:18px}
+.kpi{background:var(--sea);color:#fff;border:1px solid light-dark(transparent,#2c2c2c);border-radius:14px;padding:16px 18px}
+.kpi .v{font-size:clamp(26px,3vw,34px);font-weight:300;line-height:1.1;white-space:nowrap}.kpi .l{font-size:13px;color:#a6a6a6}
+.kpi.hot{background:var(--pink)}.kpi.hot .l{color:#ffe0d6}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.bar{display:grid;grid-template-columns:150px minmax(0,1fr) 40px;gap:10px;align-items:center;font-size:14px;padding:4px 0}
+.bar i{display:block;height:12px;border-radius:6px;background:var(--sky)}.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--mute)}.small{font-size:13px}
+.chip{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.chip.land{background:light-dark(#e3f4e9,#123d2c);color:var(--ok)}.chip.house{background:light-dark(#fde8e2,#3a1f17);color:var(--link)}
+.heat{display:inline-flex;gap:2px}.heat i{width:7px;height:14px;border-radius:2px;background:var(--line)}.heat i.on{background:var(--pink)}
+.list{display:flex;flex-direction:column}
+.row{display:flex;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .t{flex:1}
+.empty{padding:28px;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px}
+/* board */
+.board{display:flex;gap:12px;overflow-x:auto;padding-bottom:12px;scroll-snap-type:x proximity;align-items:flex-start}
+.col{flex:0 0 268px;background:var(--soft);border-radius:14px;padding:10px;scroll-snap-align:start;min-height:200px}
+.col.drop{outline:2px dashed var(--pink)}
+.colh{display:flex;justify-content:space-between;font-weight:600;font-size:14px;padding:4px 6px 10px}.colh .muted{font-weight:400}
+.lc{background:var(--panel);border:1px solid var(--line);border-radius:12px;margin-bottom:8px;cursor:pointer;overflow:hidden}
+.lc:hover{border-color:var(--sky)}.lc img{display:block;width:100%;height:110px;object-fit:cover}
+.lc .b{padding:10px 12px}.lc .a{font-weight:600;line-height:1.25}.lc .m{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;font-size:13px}
+/* tables */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tbody tr.click{cursor:pointer}tbody tr.click:hover{background:var(--soft)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}.filters>*{width:auto;flex:1 1 160px}
+/* jacket */
+.jk{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;z-index:20}
+.jk.on{display:block}
+.jp{position:absolute;right:0;top:0;bottom:0;width:min(1060px,100%);background:var(--bg);overflow-y:auto;box-shadow:-20px 0 60px rgba(0,0,0,.3);animation:sl .22s ease-out}
+@keyframes sl{from{transform:translateX(40px);opacity:.4}}
+@media (prefers-reduced-motion:reduce){.jp{animation:none}}
+.jh{background:var(--sea);border-bottom:1px solid light-dark(transparent,#2c2c2c);color:#fff;padding:20px max(3vw,16px) 0;position:relative}
+.jh .addr{font-size:clamp(24px,3.4vw,36px);font-weight:300;line-height:1.1;text-wrap:balance}
+.jh .sub{color:#a6a6a6;margin-top:4px}
+.jh .acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.jh select{width:auto;background:#1f1f1f;border-color:#3a3a3a;color:#fff}
+.links{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.links a{color:#fff;background:#1f1f1f;border-radius:8px;padding:6px 10px;font-size:14px;text-decoration:none;white-space:nowrap}
+.links a:hover{background:#2b2b2b}.links a.z{background:#fff;color:var(--sea);font-weight:600}
+.jh{padding-bottom:2px}
+.jw{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:calc(100vh - 220px)}
+.tabs{display:flex;flex-direction:column;gap:2px;padding:16px 0 16px 10px;background:var(--soft);border-right:1px solid var(--line)}
+.tabs>div{position:sticky;top:12px;display:flex;flex-direction:column;gap:2px}
+.tabs button{border:0;border-left:3px solid transparent;background:none;color:var(--mute);padding:0 14px;min-height:44px;border-radius:10px 0 0 10px;cursor:pointer;font-weight:600;white-space:nowrap;text-align:left}
+.tabs button:hover{color:var(--ink);background:light-dark(#e8e8e8,#242424)}
+.tabs button.on{background:var(--bg);color:var(--ink);border-left-color:var(--pink);margin-right:-1px}
+.jb{padding:22px max(3vw,16px) 60px}
+@media(max-width:700px){.jw{grid-template-columns:1fr}.tabs{padding:6px 8px 0;border-right:0;border-bottom:1px solid var(--line)}.tabs>div{position:static;flex-direction:row;overflow-x:auto}.tabs button{border-left:0;border-bottom:3px solid transparent;border-radius:10px 10px 0 0}.tabs button.on{border-bottom-color:var(--pink);margin-right:0}}
+.close{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:10px;border:0;background:#1f1f1f;color:#fff;font-size:22px;cursor:pointer}
+.calc{background:var(--soft);border-radius:14px;padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.calc .v{font-size:26px;font-weight:300;white-space:nowrap}.calc .big .v{color:var(--pink);font-weight:500}
+.gal{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px}
+.gal figure{flex:0 0 min(320px,80%);margin:0;scroll-snap-align:start;position:relative}
+.gal img{width:100%;height:220px;object-fit:cover;border-radius:12px;display:block;cursor:zoom-in}
+.gal button{position:absolute;top:8px;right:8px}
+.drop-zone{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;color:var(--mute);margin-bottom:14px}
+.note{border-left:3px solid var(--sky);padding:6px 12px;margin:10px 0}.note .w{font-size:13px;color:var(--mute)}
+.addrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;align-items:end;margin-bottom:10px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;place-items:center;z-index:40;padding:16px}
+.modal.on{display:grid}
+.mb{background:var(--bg);border-radius:16px;padding:22px;width:min(640px,100%);max-height:92vh;overflow-y:auto}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.seg button{border:0;background:none;min-height:40px;padding:0 16px;cursor:pointer;font-weight:600}.seg button.on{background:var(--sea);color:#fff}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--sea);color:#fff;padding:10px 18px;border-radius:10px;z-index:60;display:none}
+.banner{background:light-dark(#fff4d6,#3a2c06);color:var(--warn);border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.lb{position:fixed;inset:0;background:rgba(0,0,0,.9);display:none;place-items:center;z-index:70;cursor:zoom-out}.lb.on{display:grid}.lb img{max-width:96vw;max-height:94vh}
+.chk{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--pink)}
+.done .t{text-decoration:line-through;color:var(--mute)}
+.over{color:var(--bad);font-weight:600}
+@media(max-width:860px){.app{grid-template-columns:1fr}.side{position:sticky;top:0;height:auto;flex-direction:row;align-items:center;overflow-x:auto;padding:8px;z-index:10}.brand{display:none}.side .foot{display:none}.nav{flex:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.bar{grid-template-columns:110px minmax(0,1fr) 32px}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div class="app">
+<nav class="side" id="side">
+<div class="brand">Handel<br><b>Development</b></div>
+<a class="nav" href="#dashboard" data-v="dashboard">Dashboard</a>
+<a class="nav" href="#pipeline" data-v="pipeline">Pipeline <span class="n" id="n-pipe"></span></a>
+<a class="nav" href="#leads" data-v="leads">All leads</a>
+<a class="nav" href="#buyers" data-v="buyers">Cash buyers <span class="n" id="n-buy"></span></a>
+<a class="nav" href="#tasks" data-v="tasks">Tasks <span class="n" id="n-task"></span></a>
+<div class="foot" id="savestate">Connecting…</div>
+</nav>
+<main id="main"><p class="muted">Loading your deals…</p></main>
+</div>
+<div class="jk" id="jk"><div class="jp" id="jp"></div></div>
+<div class="modal" id="modal"><div class="mb" id="mb"></div></div>
+<div class="lb" id="lb"><img id="lbimg" alt=""></div>
+<div class="toast" id="toast"></div>
+<script>
+{
+const STAGES=[['new','New lead'],['contacted','Contacted'],['appt','Appointment'],['offer','Offer made'],['contract','Under contract'],['marketing','Marketing to buyers'],['assigned','Assigned / closing'],['closed','Closed'],['dead','Dead / nurture']];
+const SN=Object.fromEntries(STAGES);
+const ACTIVE=s=>s!=='closed'&&s!=='dead';
+const SOURCES=['Cold call','SMS','Direct mail','PPC / Google','Facebook','Driving for dollars','Referral','Probate list','Tax delinquent list','Expired listing','Website','Other'];
+const H_TYPES=['Single family','Multi-family','Condo / townhome','Mobile home','Commercial'];
+const S={leads:{},buyers:{},tasks:{}};
+let db=null,mode='loading',view='dashboard',openId=null,tab='overview',flt={q:'',type:'',stage:'',sort:'updated'},boardType='';
+const $=s=>document.querySelector(s);
+const h=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const num=v=>{const n=parseFloat(String(v??'').replace(/[$,\s]/g,''));return isFinite(n)?n:0};
+const money=v=>v||v===0?new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:0}).format(v):'—';
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fdate=s=>{if(!s)return'—';const[y,m,d]=s.split('-');return new Date(+y,m-1,+d).toLocaleDateString('en-US',{month:'short',day:'numeric'})};
+const ago=t=>{if(!t)return'';const m=(Date.now()-t)/6e4;return m<60?Math.max(1,m|0)+'m ago':m<1440?(m/60|0)+'h ago':(m/1440|0)+'d ago'};
+const gp=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+const sp=(o,p,v)=>{const k=p.split('.');let a=o;k.slice(0,-1).forEach(x=>{a[x]=a[x]&&typeof a[x]==='object'?a[x]:{};a=a[x]});a[k.at(-1)]=v};
+const addr=l=>{const a=l.address||{};return[a.street,a.city,[a.state,a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', ')};
+const safeUrl=u=>/^https:\/\//.test(u||'')||/^\/_blob\//.test(u||'')?u:'';
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
+
+/* ---------- deal math (structured so a finance tracker can read lead.fin) ---------- */
+function calc(l){const d=l.deal||{},p=l.prop||{};const r={};
+ if(l.type==='land'){
+  r.market=num(d.marketValue)||(num(d.pricePerAcre)*num(p.acres));
+  r.suggested=r.market*(num(d.offerPct)||30)/100;
+  r.purchase=num(d.contractPrice)||num(d.offer);
+  r.resale=num(d.buyerPrice);
+  r.profit=r.resale&&r.purchase?r.resale-r.purchase-num(d.closingCosts)-num(d.holdingCosts):0;
+ }else{
+  r.arv=num(d.arv);r.repairs=num(d.repairs);
+  r.mao=r.arv?r.arv*(num(d.maoPct)||70)/100-r.repairs-num(d.assignFee):0;
+  r.purchase=num(d.contractPrice)||num(d.offer);
+  r.resale=num(d.buyerPrice);
+  r.profit=r.resale&&r.purchase?r.resale-r.purchase-num(d.closingCosts):0;
+  r.buyerProfit=r.arv&&r.resale?r.arv-r.resale-r.repairs-r.arv*0.1:0;
+ }
+ return r}
+function fin(l){const c=calc(l);return{type:l.type,stage:l.stage,purchasePrice:c.purchase||0,salePrice:c.resale||0,closingCosts:num(l.deal?.closingCosts),holdingCosts:num(l.deal?.holdingCosts),earnestMoney:num(l.deal?.earnest),expectedProfit:c.profit||0,realizedProfit:l.stage==='closed'?(c.profit||0):0,closeDate:l.deal?.closeDate||'',buyerId:l.deal?.buyerId||'',exitStrategy:l.deal?.exit||(l.type==='land'?'Land flip':'Assignment')}}
+
+/* ---------- storage: claude db, with browser fallback ---------- */
+const queue={},inflight={};
+function persist(col,o){o.updatedAt=Date.now();if(col==='leads')o.fin=fin(o);S[col][o.id]=o;
+ if(mode==='local'){try{localStorage.setItem('dd-'+col,JSON.stringify(S[col]))}catch(e){}return}
+ const k=col+'/'+o.id;queue[k]={col,o};clearTimeout(queue[k+'#t']);queue[k+'#t']=setTimeout(()=>flush(k),500);setSave('Saving…')}
+async function flush(k){if(inflight[k]||!queue[k])return;const{col,o}=queue[k];delete queue[k];inflight[k]=1;
+ try{await db.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)));setSave('All changes saved')}catch(e){setSave('Save failed: '+(e.message||e));toast('Could not save. Check your connection.')}
+ delete inflight[k];if(queue[k])flush(k)}
+async function drop(col,id){delete S[col][id];if(mode==='local'){try{localStorage.setItem('dd-'+col,JSON.stringify(S[col]))}catch(e){}return}
+ try{await db.collection(col).doc(id).delete()}catch(e){toast('Could not delete: '+(e.message||e))}}
+function setSave(t){$('#savestate').textContent=t}
+function useLocal(why){mode='local';for(const c of Object.keys(S)){try{S[c]=JSON.parse(localStorage.getItem('dd-'+c)||'{}')}catch(e){}}setSave(why);render()}
+const loaded={};
+async function boot(){render();
+ const slow=setTimeout(()=>{if(mode==='loading')setSave('Still connecting to your saved data…')},10000);
+ try{db=window.claude?await window.claude.use('db'):null}catch(e){db=null}
+ if(!db){clearTimeout(slow);useLocal('Saving in this browser only');return}
+ for(const c of Object.keys(S)){db.collection(c).onSnapshot(snap=>{clearTimeout(slow);const m={};
+  snap.docs.forEach(d=>{const v=JSON.parse(JSON.stringify(d.data()));v.id=v.id||d.id;if(c==='leads'&&!v.fin)v.fin=fin(v);m[v.id]=v});
+  for(const k in queue)if(k.startsWith(c+'/')&&queue[k]?.o)m[queue[k].o.id]=queue[k].o;
+  S[c]=m;loaded[c]=1;if(Object.keys(loaded).length===3){mode='db';if(!Object.keys(queue).length)setSave('All changes saved')}
+  render(true)},e=>{setSave('Could not load: '+(e.message||e))})}
+ try{assets=await window.claude.use('assets')}catch(e){assets=null}
+ if(openId&&tab==='photos')renderJacket()}
+let assets=null;
+
+/* ---------- routing ---------- */
+function route(){const v=(location.hash||'#dashboard').slice(1);
+ if(v.startsWith('lead-')){openId=v.slice(5);if(!['dashboard','pipeline','leads','buyers','tasks'].includes(view))view='pipeline'}
+ else{view=['dashboard','pipeline','leads','buyers','tasks'].includes(v)?v:'dashboard';openId=null}
+ render()}
+addEventListener('hashchange',route);
+
+function render(fromSnap){
+ document.querySelectorAll('.nav').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
+ const L=Object.values(S.leads),T=Object.values(S.tasks);
+ $('#n-pipe').textContent=L.filter(l=>ACTIVE(l.stage)).length||'';
+ $('#n-buy').textContent=Object.keys(S.buyers).length||'';
+ $('#n-task').textContent=T.filter(t=>!t.done&&t.due&&t.due<=today()).length||'';
+ const main=$('#main');const ae=document.activeElement;
+ const editingMain=fromSnap&&main.contains(ae)&&/INPUT|TEXTAREA|SELECT/.test(ae?.tagName);
+ if(!editingMain){const y=main.scrollTop;main.innerHTML=(mode==='loading'?'<p class="muted">Loading your deals…</p>':(mode==='local'?'<div class="banner">Your data is saving in this browser only, because the shared save service did not answer. Open this page from claude.ai while signed in to save everywhere.</div>':'')+VIEWS[view]());main.scrollTop=y}
+ if(openId){if(!S.leads[openId]&&mode!=='loading'){openId=null;$('#jk').classList.remove('on')}else if(S.leads[openId]){const jp=$('#jp');if(!(fromSnap&&jp.contains(document.activeElement)&&/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)))renderJacket()}}
+ else $('#jk').classList.remove('on')}
+
+/* ---------- views ---------- */
+const heat=n=>'<span class="heat" title="Motivation '+(n||0)+' of 5">'+[1,2,3,4,5].map(i=>'<i class="'+(i<=(n||0)?'on':'')+'"></i>').join('')+'</span>';
+const chip=t=>'<span class="chip '+(t==='land'?'land':'house')+'">'+(t==='land'?'Land':'House')+'</span>';
+const cover=l=>{const p=(l.photos||[])[0];return p&&safeUrl(p.url)?'<img src="'+h(p.url)+'" alt="" loading="lazy">':''};
+const VIEWS={
+dashboard(){const L=Object.values(S.leads),T=Object.values(S.tasks),yr=String(new Date().getFullYear());
+ const act=L.filter(l=>ACTIVE(l.stage)),uc=L.filter(l=>['contract','marketing','assigned'].includes(l.stage));
+ const proj=uc.reduce((a,l)=>a+(l.fin?.expectedProfit||0),0);
+ const closed=L.filter(l=>l.stage==='closed'&&(l.deal?.closeDate||'').startsWith(yr));
+ const real=closed.reduce((a,l)=>a+(l.fin?.realizedProfit||0),0);
+ const due=T.filter(t=>!t.done&&t.due&&t.due<=today()).sort((a,b)=>a.due.localeCompare(b.due));
+ const fu=L.filter(l=>ACTIVE(l.stage)&&l.nextFollowUp&&l.nextFollowUp<=today());
+ const maxS=Math.max(1,...STAGES.map(([k])=>L.filter(l=>l.stage===k).length));
+ const src={};L.forEach(l=>{const s=l.seller?.source||'Unknown';src[s]=(src[s]||0)+1});const maxSrc=Math.max(1,...Object.values(src));
+ const hot=act.filter(l=>(l.seller?.motivation||0)>=4).sort((a,b)=>(b.seller.motivation-a.seller.motivation)||(b.updatedAt-a.updatedAt)).slice(0,6);
+ return`<div class="top"><h1>${act.length?act.length+' active deals, '+money(proj)+' projected under contract':'Handel Development'}</h1><span class="sp"></span><button class="btn p" data-a="new-lead">+ New lead</button></div>
+ ${S.leads&&L.some(l=>l.sample)?'<div class="banner">You are looking at sample leads so you can see how things work. <button class="btn s" data-a="clear-samples">Remove sample data</button></div>':''}
+ <div class="kpis"><div class="kpi"><div class="v">${act.length}</div><div class="l">Active leads</div></div>
+ <div class="kpi"><div class="v">${uc.length}</div><div class="l">Under contract or later</div></div>
+ <div class="kpi"><div class="v">${money(proj)}</div><div class="l">Projected profit in contract</div></div>
+ <div class="kpi"><div class="v">${money(real)}</div><div class="l">Closed profit ${yr} (${closed.length} deals)</div></div>
+ <div class="kpi hot"><div class="v">${due.length+fu.length}</div><div class="l">Follow-ups due today or late</div></div></div>
+ <div class="two"><div class="card"><h2>Pipeline</h2>${STAGES.map(([k,n])=>{const c=L.filter(l=>l.stage===k).length;return`<div class="bar"><span>${n}</span><span><i style="width:${c/maxS*100}%;${k==='closed'?'background:var(--pink)':k==='dead'?'background:var(--line)':''}"></i></span><span>${c}</span></div>`}).join('')}</div>
+ <div class="card"><h2>Due now</h2>${due.length||fu.length?'<div class="list">'+fu.map(l=>`<div class="row"><span class="t"><a href="#lead-${h(l.id)}">${h(addr(l)||'Untitled lead')}</a><div class="small muted">Follow up with ${h(l.seller?.name||'seller')}</div></span><span class="small ${l.nextFollowUp<today()?'over':''}">${fdate(l.nextFollowUp)}</span></div>`).join('')+due.map(taskRow).join('')+'</div>':'<div class="empty">Nothing due. Nice work.</div>'}</div>
+ <div class="card"><h2>Hottest sellers</h2>${hot.length?'<div class="list">'+hot.map(l=>`<div class="row"><span class="t"><a href="#lead-${h(l.id)}">${h(addr(l)||'Untitled lead')}</a><div class="small muted">${h(l.seller?.name||'')} · ${h(SN[l.stage]||'')}</div></span>${heat(l.seller.motivation)}</div>`).join('')+'</div>':'<div class="empty">Rate seller motivation 4 or 5 to see them here.</div>'}</div>
+ <div class="card"><h2>Lead sources</h2>${Object.keys(src).length?Object.entries(src).sort((a,b)=>b[1]-a[1]).map(([s,c])=>`<div class="bar"><span>${h(s)}</span><span><i style="width:${c/maxSrc*100}%"></i></span><span>${c}</span></div>`).join(''):'<div class="empty">No leads yet.</div>'}</div></div>`},
+pipeline(){const L=Object.values(S.leads).filter(l=>!boardType||l.type===boardType);
+ return`<div class="top"><h1>Pipeline</h1><div class="seg">${[['','All'],['house','Houses'],['land','Land']].map(([k,n])=>`<button data-a="board-type" data-k="${k}" class="${boardType===k?'on':''}">${n}</button>`).join('')}</div><span class="sp"></span><button class="btn p" data-a="new-lead">+ New lead</button></div>
+ <p class="small muted">Drag a card to move it to another stage, or open it and change the stage at the top.</p>
+ <div class="board">${STAGES.map(([k,n])=>{const c=L.filter(l=>l.stage===k).sort((a,b)=>(b.updatedAt||0)-(a.updatedAt||0));const tot=c.reduce((a,l)=>a+(l.fin?.expectedProfit||0),0);
+ return`<div class="col" data-stage="${k}"><div class="colh"><span>${n}</span><span class="muted">${c.length}${tot?' · '+money(tot):''}</span></div>${c.map(l=>`<div class="lc" draggable="true" data-open="${h(l.id)}">${cover(l)}<div class="b"><div class="a">${h(l.address?.street||'Untitled lead')}</div><div class="small muted">${h([l.address?.city,l.address?.state].filter(Boolean).join(', '))}</div><div class="m">${chip(l.type)}${heat(l.seller?.motivation)}${l.fin?.expectedProfit?'<b>'+money(l.fin.expectedProfit)+'</b>':''}${l.nextFollowUp?`<span class="${l.nextFollowUp<=today()?'over':'muted'}">↻ ${fdate(l.nextFollowUp)}</span>`:''}</div></div></div>`).join('')}</div>`}).join('')}</div>`},
+leads(){let L=Object.values(S.leads);const q=flt.q.toLowerCase();
+ if(q)L=L.filter(l=>[addr(l),l.seller?.name,l.seller?.phone,l.seller?.email,l.prop?.apn,l.address?.county].join(' ').toLowerCase().includes(q));
+ if(flt.type)L=L.filter(l=>l.type===flt.type);if(flt.stage)L=L.filter(l=>l.stage===flt.stage);
+ const so={updated:(a,b)=>(b.updatedAt||0)-(a.updatedAt||0),created:(a,b)=>(b.createdAt||0)-(a.createdAt||0),motivation:(a,b)=>(b.seller?.motivation||0)-(a.seller?.motivation||0),profit:(a,b)=>(b.fin?.expectedProfit||0)-(a.fin?.expectedProfit||0),follow:(a,b)=>(a.nextFollowUp||'9').localeCompare(b.nextFollowUp||'9')};L.sort(so[flt.sort]);
+ return`<div class="top"><h1>All leads</h1><span class="sp"></span><button class="btn" data-a="import-leads">Import list</button><button class="btn" data-a="copy-csv">Copy as spreadsheet</button><button class="btn" data-a="copy-json">Copy for finance tracker</button><button class="btn p" data-a="new-lead">+ New lead</button></div>
+ <div class="filters"><input id="fq" placeholder="Search address, seller, phone, APN, county" value="${h(flt.q)}"><select id="ft"><option value="">Houses and land</option><option value="house" ${flt.type==='house'?'selected':''}>Houses</option><option value="land" ${flt.type==='land'?'selected':''}>Land</option></select><select id="fs"><option value="">Every stage</option>${STAGES.map(([k,n])=>`<option value="${k}" ${flt.stage===k?'selected':''}>${n}</option>`).join('')}</select><select id="fo">${[['updated','Recently updated'],['created','Newest'],['motivation','Most motivated'],['profit','Biggest profit'],['follow','Next follow-up']].map(([k,n])=>`<option value="${k}" ${flt.sort===k?'selected':''}>${n}</option>`).join('')}</select></div>
+ ${L.length?`<div class="card" style="padding:6px 8px"><table class="stack"><thead><tr><th>Property</th><th>Type</th><th>Stage</th><th>Seller</th><th>Motivation</th><th class="n">Value</th><th class="n">Profit</th><th>Follow-up</th></tr></thead><tbody>${L.map(l=>`<tr class="click" data-open="${h(l.id)}"><td><b>${h(l.address?.street||'Untitled')}</b><div class="small muted">${h([l.address?.city,l.address?.state].filter(Boolean).join(', '))}</div></td><td>${chip(l.type)}</td><td>${h(SN[l.stage]||'')}</td><td>${h(l.seller?.name||'')}<div class="small muted">${h(l.seller?.phone||'')}</div></td><td>${heat(l.seller?.motivation)}</td><td class="n">${money(num(l.value?.estimate)||null)}</td><td class="n">${l.fin?.expectedProfit?money(l.fin.expectedProfit):'—'}</td><td class="${l.nextFollowUp&&l.nextFollowUp<=today()?'over':''}">${fdate(l.nextFollowUp)}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">No leads match. Try clearing the filters, or add a new lead.</div>'}`},
+buyers(){const B=Object.values(S.buyers).sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+ return`<div class="top"><h1>Cash buyers</h1><span class="sp"></span><button class="btn" data-a="import-buyers">Import list</button><button class="btn p" data-a="new-buyer">+ Add buyer</button></div>
+ ${B.length?`<div class="card" style="padding:6px 8px"><table class="stack"><thead><tr><th>Buyer</th><th>Contact</th><th>Buys</th><th>Markets</th><th class="n">Price range</th><th>Proof of funds</th></tr></thead><tbody>${B.map(b=>`<tr class="click" data-buyer="${h(b.id)}"><td><b>${h(b.name)}</b><div class="small muted">${h(b.company||'')}</div></td><td>${h(b.phone||'')}<div class="small muted">${h(b.email||'')}</div></td><td>${(b.types||[]).map(chip).join(' ')}<div class="small muted">${h(b.strategy||'')}</div></td><td>${h(b.markets||'')}</td><td class="n">${money(num(b.minPrice)||null)} to ${money(num(b.maxPrice)||null)}</td><td>${b.pof?'Yes':'No'}</td></tr>`).join('')}</tbody></table></div>`:'<div class="empty">Add the investors you sell deals to, or import your buyers list. Each lead will show which buyers match its type, market and price.</div>'}`},
+tasks(){const T=Object.values(S.tasks),t0=today();
+ const g=[['Late',T.filter(t=>!t.done&&t.due&&t.due<t0)],['Today',T.filter(t=>!t.done&&t.due===t0)],['Coming up',T.filter(t=>!t.done&&t.due>t0)],['No date',T.filter(t=>!t.done&&!t.due)]];
+ const done=T.filter(t=>t.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,30);
+ return`<div class="top"><h1>Tasks</h1></div><div class="card" style="margin-bottom:16px"><form class="addrow" id="taskform"><label class="f" style="grid-column:span 2">Task<input name="title" required placeholder="Call seller back about price"></label><label class="f">Due<input type="date" name="due" value="${t0}"></label><label class="f">Lead<select name="leadId"><option value="">None</option>${Object.values(S.leads).filter(l=>ACTIVE(l.stage)).map(l=>`<option value="${h(l.id)}">${h(l.address?.street||'Untitled')}</option>`).join('')}</select></label><button class="btn p">Add task</button></form></div>
+ <div class="two">${g.map(([n,a])=>`<div class="card"><h2>${n} <span class="muted small">${a.length}</span></h2>${a.length?'<div class="list">'+a.sort((x,y)=>(x.due||'').localeCompare(y.due||'')).map(taskRow).join('')+'</div>':'<p class="muted small">Nothing here.</p>'}</div>`).join('')}</div>
+ ${done.length?`<details class="card" style="margin-top:16px"><summary>Done (${done.length} most recent)</summary><div class="list">${done.map(taskRow).join('')}</div></details>`:''}`}
+};
+function taskRow(t){const l=S.leads[t.leadId];return`<div class="row ${t.done?'done':''}"><input type="checkbox" class="chk" data-task="${h(t.id)}" ${t.done?'checked':''} aria-label="Done"><span class="t">${h(t.title)}${l?`<div class="small"><a href="#lead-${h(l.id)}">${h(addr(l))}</a></div>`:''}</span><span class="small ${!t.done&&t.due&&t.due<today()?'over':'muted'}">${fdate(t.due)}</span><button class="btn x s" data-deltask="${h(t.id)}" aria-label="Delete task">✕</button></div>`}
+
+/* ---------- lead jacket ---------- */
+function research(l){const a=addr(l),q=encodeURIComponent(a),A=l.address||{};if(!a)return'';
+ const z='https://www.zillow.com/homes/'+encodeURIComponent(a.replace(/[#,]/g,' ').trim().replace(/\s+/g,'-'))+'_rb/';
+ const g=s=>'https://www.google.com/search?q='+encodeURIComponent(s);
+ const L=[['z','Zillow',z],['','Redfin',g(a+' site:redfin.com')],['','Realtor.com',g(a+' site:realtor.com')],['','Google Maps','https://www.google.com/maps/search/?api=1&query='+q],['','County records',g((A.county?A.county+' County ':'')+(A.state||'')+' property appraiser parcel search '+(l.prop?.apn||''))],['','Flood map','https://msc.fema.gov/portal/search?AddressQuery='+q]];
+ if(l.type==='land')L.push(['','Parcel lookup',g(a+' parcel APN acreage')],['','Land comps',g('sold land '+(A.city||A.county||'')+' '+(A.state||'')+' acres')]);
+ else L.push(['','Rent estimate',g(a+' rent estimate')]);
+ return'<div class="links">'+L.map(([c,n,u])=>`<a class="${c}" href="${h(u)}" target="_blank" rel="noopener">${n} ↗</a>`).join('')+'</div>'}
+function F(l,label,path,o={}){const v=gp(l,path)??'';const id='f-'+path.replace(/\./g,'-');let inp;
+ if(o.opts)inp=`<select id="${id}" data-f="${path}"><option value=""></option>${o.opts.map(x=>{const[k,n]=Array.isArray(x)?x:[x,x];return`<option value="${h(k)}" ${String(v)===String(k)?'selected':''}>${h(n)}</option>`}).join('')}</select>`;
+ else if(o.area)inp=`<textarea id="${id}" data-f="${path}" placeholder="${h(o.ph||'')}">${h(v)}</textarea>`;
+ else inp=`<input id="${id}" data-f="${path}" ${o.n?'inputmode="decimal" data-n="1"':''} type="${o.type||'text'}" value="${h(v)}" placeholder="${h(o.ph||'')}">`;
+ return`<label class="f" ${o.wide?'style="grid-column:1/-1"':''}>${h(label)}${inp}</label>`}
+const TABS=[['overview','Property'],['seller','Seller'],['numbers','Numbers'],['comps','Comps & offers'],['photos','Photos'],['activity','Notes & tasks']];
+function renderJacket(){const l=S.leads[openId];if(!l)return;const jp=$('#jp');const y=jp.scrollTop;$('#jk').classList.add('on');
+ jp.innerHTML=`<div class="jh"><button class="close" data-a="close" aria-label="Close">×</button><div class="addr" id="jaddr">${h(l.address?.street||'Untitled lead')}</div><div class="sub" id="jsub">${h([l.address?.city,l.address?.state,l.address?.zip].filter(Boolean).join(', '))}${l.address?.county?' · '+h(l.address.county)+' County':''}</div>
+ <div class="acts">${chip(l.type)}<select data-a="stage" aria-label="Stage">${STAGES.map(([k,n])=>`<option value="${k}" ${l.stage===k?'selected':''}>${n}</option>`).join('')}</select><label class="small" style="display:flex;gap:6px;align-items:center;color:#a6a6a6">Next follow-up<input type="date" data-f="nextFollowUp" value="${h(l.nextFollowUp||'')}" style="width:auto;background:#1f1f1f;border-color:#3a3a3a;color:#fff;min-height:40px"></label><span class="sp"></span><button class="btn s" data-a="del-lead" style="background:none;border-color:#3a3a3a;color:#ffab91">Delete lead</button></div>
+ ${research(l)}</div><div class="jw"><nav class="tabs" aria-label="Lead sections"><div>${TABS.map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}" ${tab===k?'aria-current="page"':''}>${n}</button>`).join('')}</div></nav><div class="jb">${JT[tab](l)}</div></div>`;
+ jp.scrollTop=y}
+const JT={
+overview(l){const land=l.type==='land';return`<h3>Address</h3><div class="grid">${F(l,'Street','address.street')}${F(l,'City','address.city')}${F(l,'State','address.state',{ph:'TX'})}${F(l,'ZIP','address.zip')}${F(l,'County','address.county')}${F(l,'APN / parcel number','prop.apn')}</div>
+ <h3>Market value</h3><p class="small muted">Open Zillow above, then paste the Zestimate and the listing link here so the value stays with the lead.</p><div class="grid">${F(l,'Estimated value ($)','value.estimate',{n:1})}${F(l,'Value source','value.source',{opts:['Zestimate','Redfin estimate','Realtor.com','County assessed','Comps','Agent opinion']})}${F(l,'Date checked','value.checked',{type:'date'})}${F(l,'Zillow listing link','value.zillowUrl',{ph:'https://www.zillow.com/homedetails/…'})}${F(l,'Tax assessed value ($)','value.assessed',{n:1})}${F(l,'Annual taxes ($)','prop.taxes',{n:1})}</div>
+ ${safeUrl(l.value?.zillowUrl)?`<p><a href="${h(l.value.zillowUrl)}" target="_blank" rel="noopener">Open saved Zillow page ↗</a></p>`:''}
+ <h3>${land?'Land details':'House details'}</h3><div class="grid">${land?F(l,'Acres','prop.acres',{n:1})+F(l,'Zoning','prop.zoning')+F(l,'Road access','prop.road',{opts:['Paved road','Dirt / gravel road','Easement','Landlocked','Unknown']})+F(l,'Utilities','prop.utilities',{opts:['Power, water, sewer','Power and well/septic possible','Power nearby','None','Unknown']})+F(l,'Topography','prop.topo',{opts:['Flat','Rolling','Steep','Wooded','Wetlands','Mixed']})+F(l,'Flood zone','prop.flood',{ph:'X, AE…'})+F(l,'Back taxes owed ($)','prop.backTaxes',{n:1})+F(l,'HOA / POA','prop.hoa')+F(l,'Buildable?','prop.buildable',{opts:['Yes','Likely','Needs perc / survey','No','Unknown']})
+ :F(l,'Property type','prop.kind',{opts:H_TYPES})+F(l,'Beds','prop.beds',{n:1})+F(l,'Baths','prop.baths',{n:1})+F(l,'Square feet','prop.sqft',{n:1})+F(l,'Year built','prop.year',{n:1})+F(l,'Lot size','prop.lot',{ph:'0.25 ac'})+F(l,'Occupancy','prop.occupancy',{opts:['Owner occupied','Tenant occupied','Vacant','Unknown']})+F(l,'Condition','prop.condition',{opts:['Turnkey','Light rehab','Medium rehab','Heavy rehab','Teardown']})+F(l,'Garage / parking','prop.garage')+F(l,'Roof / HVAC age','prop.systems',{ph:'Roof 2008, HVAC 2015'})}
+ ${F(l,'Property notes','prop.notes',{area:1,wide:1,ph:land?'Access, neighbors, views, restrictions…':'Foundation, roof, water damage, layout…'})}</div>`},
+seller(l){const s=l.seller||{};return`<h3>Contact</h3><div class="grid">${F(l,'Seller name','seller.name')}${F(l,'Phone','seller.phone',{type:'tel'})}${F(l,'Email','seller.email',{type:'email'})}${F(l,'Mailing address','seller.mailing',{ph:'If different from property'})}${F(l,'Best time to reach','seller.bestTime')}${F(l,'Other decision makers','seller.others',{ph:'Spouse, siblings, heirs…'})}</div>
+ ${s.phone?`<p class="small">Call or text: <b>${h(s.phone)}</b> · <a href="tel:${h(s.phone.replace(/[^\d+]/g,''))}">Call</a> · <a href="sms:${h(s.phone.replace(/[^\d+]/g,''))}">Text</a></p>`:''}
+ <h3>Motivation</h3><div class="grid">${F(l,'Motivation (1 cold, 5 on fire)','seller.motivation',{opts:[[1,'1 · Just curious'],[2,'2 · Maybe'],[3,'3 · Interested'],[4,'4 · Motivated'],[5,'5 · Must sell']]})}${F(l,'Why selling','seller.reason',{opts:['Inherited / probate','Behind on payments','Tax delinquent','Divorce','Relocating','Tired landlord','Vacant / burden','Code violations','Health / age','Out of state owner','Other']})}${F(l,'Timeline','seller.timeline',{opts:['ASAP','Under 30 days','1 to 3 months','3 to 6 months','No rush']})}${F(l,'Asking price ($)','seller.asking',{n:1})}${F(l,'Mortgage owed ($)','seller.owed',{n:1})}${F(l,'Lead source','seller.source',{opts:SOURCES})}${F(l,'Listed with an agent?','seller.listed',{opts:['No','Yes','Expired listing']})}${F(l,'Seller story and pain points','seller.story',{area:1,wide:1})}</div>`},
+numbers(l){const d=l.deal||{};return(l.type==='land'?`<h3>Land offer calculator</h3><div class="grid">${F(l,'Price per acre from comps ($)','deal.pricePerAcre',{n:1})}${F(l,'Market value override ($)','deal.marketValue',{n:1,ph:'Leave blank to use acres × price'})}${F(l,'Offer % of market','deal.offerPct',{n:1,ph:'30'})}${F(l,'Offer sent ($)','deal.offer',{n:1})}</div>`
+ :`<h3>Wholesale calculator</h3><div class="grid">${F(l,'ARV, after repair value ($)','deal.arv',{n:1})}${F(l,'Repair estimate ($)','deal.repairs',{n:1})}${F(l,'MAO % of ARV','deal.maoPct',{n:1,ph:'70'})}${F(l,'Your assignment fee ($)','deal.assignFee',{n:1,ph:'10000'})}${F(l,'Offer sent ($)','deal.offer',{n:1})}</div>`)
+ +`<div id="calc" style="margin-top:14px">${calcBox(l)}</div><h3>Contract and exit</h3><div class="grid">${F(l,'Exit strategy','deal.exit',{opts:l.type==='land'?['Land flip','Assignment','Double close','Owner finance resale','Subdivide']:['Assignment','Double close','Wholetail','Fix and flip','Novation','Subject-to']})}${F(l,'Contract price ($)','deal.contractPrice',{n:1})}${F(l,l.type==='land'?'Resale / buyer price ($)':'Price to end buyer ($)','deal.buyerPrice',{n:1})}${F(l,'Earnest money ($)','deal.earnest',{n:1})}${F(l,'Closing costs you pay ($)','deal.closingCosts',{n:1})}${l.type==='land'?F(l,'Holding / marketing costs ($)','deal.holdingCosts',{n:1}):''}${F(l,'Title company','deal.title')}${F(l,'Contract date','deal.contractDate',{type:'date'})}${F(l,'Inspection period ends','deal.inspectionEnd',{type:'date'})}${F(l,'Closing date','deal.closeDate',{type:'date'})}${F(l,'End buyer','deal.buyerId',{opts:Object.values(S.buyers).map(b=>[b.id,b.name])})}</div>
+ <h3>Matching cash buyers</h3>${matchBuyers(l)}`},
+comps(l){const land=l.type==='land',C=l.comps||[];const unit=c=>land?(num(c.acres)?num(c.price)/num(c.acres):0):(num(c.sqft)?num(c.price)/num(c.sqft):0);
+ const us=C.map(unit).filter(Boolean),avg=us.length?us.reduce((a,b)=>a+b,0)/us.length:0;
+ return`<h3>Sold comps</h3><p class="small muted">Pull these from Zillow or Redfin sold listings (use the links at the top). ${land?'Price per acre':'Price per square foot'} is worked out for you.</p>
+ <form class="addrow" id="compform"><label class="f">Address<input name="address" required></label><label class="f">Sold price<input name="price" inputmode="decimal" required></label><label class="f">${land?'Acres':'Sq ft'}<input name="${land?'acres':'sqft'}" inputmode="decimal"></label><label class="f">Sold date<input name="date" type="date"></label><label class="f">Distance (mi)<input name="dist" inputmode="decimal"></label><label class="f">Link<input name="link" placeholder="https://"></label><button class="btn">Add comp</button></form>
+ ${C.length?`<div class="scroll"><table><thead><tr><th>Address</th><th class="n">Price</th><th class="n">${land?'Acres':'Sq ft'}</th><th class="n">${land?'$/acre':'$/sq ft'}</th><th>Sold</th><th class="n">Miles</th><th></th></tr></thead><tbody>${C.map(c=>`<tr><td>${safeUrl(c.link)?`<a href="${h(c.link)}" target="_blank" rel="noopener">${h(c.address)}</a>`:h(c.address)}</td><td class="n">${money(num(c.price))}</td><td class="n">${h(land?c.acres:c.sqft)}</td><td class="n">${unit(c)?money(unit(c)):'—'}</td><td>${fdate(c.date)}</td><td class="n">${h(c.dist||'')}</td><td><button class="btn x s" data-delcomp="${h(c.id)}" aria-label="Remove comp">✕</button></td></tr>`).join('')}</tbody></table></div>
+ <p><b>Average ${land?'per acre':'per sq ft'}: ${money(avg)}</b>${land?(num(l.prop?.acres)?` × ${num(l.prop.acres)} acres = ${money(avg*num(l.prop.acres))}`:''):(num(l.prop?.sqft)?` × ${num(l.prop.sqft)} sq ft = ${money(avg*num(l.prop.sqft))}`:'')} ${avg?`<button class="btn s" data-a="use-comps" data-v="${avg}">${land?'Use as price per acre':'Use as ARV'}</button>`:''}</p>`:'<div class="empty">No comps yet.</div>'}
+ <h3>Offers</h3><form class="addrow" id="offerform"><label class="f">Amount<input name="amount" inputmode="decimal" required></label><label class="f">Date<input name="date" type="date" value="${today()}"></label><label class="f">Status<select name="status"><option>Sent</option><option>Countered</option><option>Accepted</option><option>Rejected</option></select></label><label class="f">Note<input name="note"></label><button class="btn">Log offer</button></form>
+ ${(l.offers||[]).length?'<div class="list">'+l.offers.slice().reverse().map(o=>`<div class="row"><span class="t"><b>${money(num(o.amount))}</b> · ${h(o.status)} <span class="small muted">${h(o.note||'')}</span></span><span class="small muted">${fdate(o.date)}</span><button class="btn x s" data-deloffer="${h(o.id)}" aria-label="Remove offer">✕</button></div>`).join('')+'</div>':'<p class="muted small">No offers logged.</p>'}`},
+photos(l){const P=(l.photos||[]).filter(p=>safeUrl(p.url));return`<h3>Photos</h3>${assets?`<label class="drop-zone" id="dz" style="display:block;cursor:pointer">Drop photos here or click to add. Save listing photos from Zillow, your walkthrough, or street view screenshots.<input type="file" id="pfile" accept="image/*" multiple style="display:none"></label>`:`<div class="banner">Photo uploads need this page opened on claude.ai by its owner. ${mode==='loading'?'Still connecting…':''}</div>`}
+ ${P.length?`<div class="gal">${P.map((p,i)=>`<figure><img src="${h(p.url)}" alt="Property photo ${i+1}" data-zoom="${h(p.url)}">${i?`<button class="btn s" data-cover="${h(p.id)}" style="right:auto;left:8px">Make cover</button>`:''}<button class="btn s" data-delphoto="${h(p.id)}">Remove</button></figure>`).join('')}</div><p class="small muted">The first photo is the cover on the pipeline board.</p>`:'<div class="empty">No photos yet.</div>'}`},
+activity(l){const T=Object.values(S.tasks).filter(t=>t.leadId===l.id);return`<div class="two"><div><h3>Log activity</h3><form id="noteform" style="display:grid;gap:8px"><div class="seg" id="kind">${['Call','Text','Email','Meeting','Note'].map((k,i)=>`<button type="button" data-kind="${k}" class="${i?'':'on'}">${k}</button>`).join('')}</div><textarea name="text" required placeholder="What happened? What did the seller say?"></textarea><button class="btn p">Save to timeline</button></form>
+ <h3>Timeline</h3>${(l.notes||[]).length?l.notes.slice().reverse().map(n=>`<div class="note"><div class="w">${h(n.kind)} · ${new Date(n.at).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}</div>${h(n.text).replace(/\n/g,'<br>')}</div>`).join(''):'<p class="muted small">Nothing logged yet.</p>'}</div>
+ <div><h3>Tasks for this lead</h3><form class="addrow" id="ltaskform"><label class="f" style="grid-column:span 2">Task<input name="title" required placeholder="Send contract"></label><label class="f">Due<input type="date" name="due" value="${today()}"></label><button class="btn">Add</button></form><div class="list">${T.sort((a,b)=>(a.done-b.done)||(a.due||'').localeCompare(b.due||'')).map(taskRow).join('')||'<p class="muted small">No tasks.</p>'}</div></div></div>`}
+};
+function calcBox(l){const c=calc(l),d=l.deal||{};
+ if(l.type==='land')return`<div class="calc"><div><div class="small muted">Market value</div><div class="v">${money(c.market||null)}</div></div><div class="big"><div class="small muted">Suggested offer at ${num(d.offerPct)||30}%</div><div class="v">${money(c.suggested||null)}</div></div><div><div class="small muted">Purchase price</div><div class="v">${money(c.purchase||null)}</div></div><div><div class="small muted">Projected profit</div><div class="v">${money(c.profit||null)}</div></div></div>`;
+ return`<div class="calc"><div class="big"><div class="small muted">Maximum allowable offer</div><div class="v">${money(c.mao||null)}</div><div class="small muted">ARV × ${num(d.maoPct)||70}% − repairs − fee</div></div><div><div class="small muted">Your offer vs MAO</div><div class="v" style="color:${c.purchase&&c.mao?(c.purchase<=c.mao?'var(--ok)':'var(--bad)'):'inherit'}">${c.purchase&&c.mao?money(c.mao-c.purchase)+(c.purchase<=c.mao?' under':' over'):'—'}</div></div><div><div class="small muted">Your assignment profit</div><div class="v">${money(c.profit||null)}</div></div><div><div class="small muted">End buyer's rough profit</div><div class="v">${money(c.buyerProfit||null)}</div><div class="small muted">ARV − price − repairs − 10% costs</div></div></div>`}
+function matchBuyers(l){const B=Object.values(S.buyers),st=(l.address?.state||'').toLowerCase(),city=(l.address?.city||'').toLowerCase(),cty=(l.address?.county||'').toLowerCase();const price=num(l.deal?.buyerPrice)||num(l.deal?.contractPrice);
+ const m=B.filter(b=>(!(b.types||[]).length||b.types.includes(l.type))&&(!b.markets||[st,city,cty].some(x=>x&&b.markets.toLowerCase().includes(x))||/nationwide|any/i.test(b.markets))&&(!price||((!num(b.minPrice)||price>=num(b.minPrice))&&(!num(b.maxPrice)||price<=num(b.maxPrice)))));
+ if(!B.length)return'<p class="muted small">Add buyers on the Cash buyers page and they will show up here when they fit.</p>';
+ return m.length?'<div class="list">'+m.map(b=>`<div class="row"><span class="t"><b>${h(b.name)}</b> <span class="small muted">${h(b.company||'')} · ${h(b.strategy||'')}</span></span><span class="small">${h(b.phone||b.email||'')}</span></div>`).join('')+'</div>':'<p class="muted small">No buyers match this type, market and price yet.</p>'}
+
+/* ---------- modals ---------- */
+function modal(html){$('#mb').style.width='';$('#mb').innerHTML=html;$('#modal').classList.add('on');setTimeout(()=>$('#mb').querySelector('input,select')?.focus(),30)}
+function closeModal(){$('#modal').classList.remove('on')}
+function ask(text,ok){modal(`<h2>${h(text)}</h2><p class="muted">This cannot be undone.</p><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" data-a="mclose">Cancel</button><button class="btn p" id="okb">Delete</button></div>`);$('#okb').onclick=()=>{closeModal();ok()}}
+function newLead(){let t='house';modal(`<h2>New lead</h2><form id="nlf" style="display:grid;gap:12px"><div class="seg" id="nlt"><button type="button" class="on" data-t="house">House</button><button type="button" data-t="land">Land</button></div><div class="grid">
+ <label class="f" style="grid-column:1/-1">Street address<input name="street" required placeholder="123 Main St"></label><label class="f">City<input name="city"></label><label class="f">State<input name="state" maxlength="2" placeholder="TX"></label><label class="f">ZIP<input name="zip" inputmode="numeric"></label><label class="f">County<input name="county"></label><label class="f">Seller name<input name="name"></label><label class="f">Seller phone<input name="phone" type="tel"></label><label class="f">Lead source<select name="source"><option></option>${SOURCES.map(s=>`<option>${s}</option>`).join('')}</select></label></div>
+ <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-a="mclose">Cancel</button><button class="btn p">Create lead</button></div></form>`);
+ $('#nlt').onclick=e=>{const b=e.target.closest('[data-t]');if(!b)return;t=b.dataset.t;$('#nlt').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+ $('#nlf').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const id=uid('L');
+  const l={id,type:t,stage:'new',createdAt:Date.now(),address:{street:f.street.trim(),city:f.city.trim(),state:f.state.trim().toUpperCase(),zip:f.zip.trim(),county:f.county.trim()},seller:{name:f.name,phone:f.phone,source:f.source},prop:{},deal:t==='land'?{offerPct:30}:{maoPct:70,assignFee:10000},value:{},comps:[],offers:[],photos:[],notes:[{id:uid('N'),at:Date.now(),kind:'Note',text:'Lead created'}]};
+  persist('leads',l);closeModal();tab='overview';location.hash='lead-'+id}}
+function buyerForm(b){b=b||{id:uid('B'),types:[]};b.types=b.types||[];const v=k=>h(b[k]||'');modal(`<h2>${b.name?'Edit buyer':'Add cash buyer'}</h2><form id="bf" style="display:grid;gap:12px"><div class="grid"><label class="f">Name<input name="name" required value="${v('name')}"></label><label class="f">Company<input name="company" value="${v('company')}"></label><label class="f">Phone<input name="phone" type="tel" value="${v('phone')}"></label><label class="f">Email<input name="email" type="email" value="${v('email')}"></label>
+ <label class="f" style="grid-column:1/-1">Markets they buy in<input name="markets" value="${v('markets')}" placeholder="TX, Harris County, Houston, or Nationwide"></label><label class="f">Min price<input name="minPrice" inputmode="decimal" value="${v('minPrice')}"></label><label class="f">Max price<input name="maxPrice" inputmode="decimal" value="${v('maxPrice')}"></label><label class="f">Strategy<select name="strategy">${['','Fix and flip','Buy and hold','BRRRR','Wholetail','New build','Land developer','Land investor','Owner finance'].map(s=>`<option ${b.strategy===s?'selected':''}>${s}</option>`).join('')}</select></label><label class="f">Deals closed with you<input name="deals" inputmode="numeric" value="${v('deals')}"></label></div>
+ <div style="display:flex;gap:16px;flex-wrap:wrap"><label><input type="checkbox" class="chk" name="th" ${b.types.includes('house')?'checked':''}> Buys houses</label><label><input type="checkbox" class="chk" name="tl" ${b.types.includes('land')?'checked':''}> Buys land</label><label><input type="checkbox" class="chk" name="pof" ${b.pof?'checked':''}> Proof of funds on file</label></div>
+ <label class="f">Notes, buy box details<textarea name="notes">${v('notes')}</textarea></label>
+ <div style="display:flex;gap:8px">${S.buyers[b.id]?'<button type="button" class="btn x" id="delb">Delete buyer</button>':''}<span class="sp"></span><button type="button" class="btn" data-a="mclose">Cancel</button><button class="btn p">Save buyer</button></div></form>`);
+ $('#bf').onsubmit=e=>{e.preventDefault();const f=Object.fromEntries(new FormData(e.target));const o={...b,name:f.name,company:f.company,phone:f.phone,email:f.email,markets:f.markets,minPrice:f.minPrice,maxPrice:f.maxPrice,strategy:f.strategy,deals:f.deals,notes:f.notes,pof:!!f.pof,types:[f.th&&'house',f.tl&&'land'].filter(Boolean)};o.createdAt=o.createdAt||Date.now();persist('buyers',o);closeModal();render()};
+ const d=$('#delb');if(d)d.onclick=()=>ask('Delete '+(b.name||'this buyer')+'?',()=>{drop('buyers',b.id);render()})}
+
+/* ---------- import lists ---------- */
+const IMP={
+leads:{noun:'leads',fields:[['street','Street address',['street','address','propertyaddress','streetaddress','siteaddress','situsaddress','propaddress','addr']],['city','City',['city','propertycity','situscity']],['state','State',['state','st','propertystate']],['zip','ZIP',['zip','zipcode','postal','postalcode','propertyzip']],['county','County',['county','propertycounty']],['apn','APN / parcel number',['apn','parcel','parcelnumber','parcelid','pin']],['type','House or land',['type','propertytype','leadtype']],['acres','Acres',['acres','acreage','lotacres']],['sqft','Square feet',['sqft','squarefeet','livingarea','buildingsqft','sf']],['beds','Beds',['beds','bedrooms']],['baths','Baths',['baths','bathrooms']],['value','Estimated value',['value','estimatedvalue','marketvalue','zestimate','avm','estvalue']],['name','Seller full name',['name','owner','ownername','seller','sellername','fullname','owner1']],['first','Seller first name',['firstname','ownerfirstname','first']],['last','Seller last name',['lastname','ownerlastname','last']],['phone','Phone',['phone','phonenumber','phone1','mobile','cell','ownerphone']],['email','Email',['email','emailaddress','email1']],['mailing','Mailing address',['mailingaddress','mailaddress','owneraddress','mailing']],['source','Lead source',['source','leadsource','list']],['asking','Asking price',['asking','askingprice']],['notes','Notes',['notes','note','comments']]]},
+buyers:{noun:'buyers',fields:[['name','Name',['name','buyer','buyername','fullname','contact','contactname']],['company','Company',['company','companyname','llc','entity']],['phone','Phone',['phone','phonenumber','mobile','cell']],['email','Email',['email','emailaddress']],['markets','Markets',['markets','market','areas','area','buybox','location','counties','cities']],['minPrice','Min price',['minprice','min','pricemin','minimum']],['maxPrice','Max price',['maxprice','max','pricemax','maximum']],['strategy','Strategy',['strategy','exit','investortype']],['types','Buys (house / land)',['types','type','buys','propertytype','propertytypes','assettype']],['pof','Proof of funds',['pof','proofoffunds']],['deals','Deals closed with you',['deals','dealsclosed']],['notes','Notes',['notes','note','comments']]]}};
+const STRATS=['Fix and flip','Buy and hold','BRRRR','Wholetail','New build','Land developer','Land investor','Owner finance'];
+const nh=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const pn=v=>{const s=String(v||'').toLowerCase().replace(/[$,\s]/g,'');const n=parseFloat(s);if(!isFinite(n))return'';return Math.round(n*(/k$/.test(s)?1e3:/m$/.test(s)?1e6:1))};
+function parseTable(txt){txt=String(txt||'').replace(/^﻿/,'');const first=txt.split(/\r?\n/)[0]||'';const d=first.includes('\t')?'\t':(first.split(';').length>first.split(',').length?';':',');
+ const rows=[];let row=[],cell='',q=false;
+ for(let i=0;i<txt.length;i++){const ch=txt[i];
+  if(q){if(ch==='"'){if(txt[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+  else if(ch==='"'&&cell.trim()===''){q=true;cell=''}
+  else if(ch===d){row.push(cell);cell=''}
+  else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&txt[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}
+  else cell+=ch}
+ row.push(cell);rows.push(row);return rows.map(r=>r.map(c=>c.trim())).filter(r=>r.some(Boolean))}
+function guessMap(head,fields){const H=head.map(nh),used=new Set(),m={};const place=/^(street|city|state|zip|county)$/;
+ for(const[k,,syn]of fields){const i=H.findIndex((x,j)=>!used.has(j)&&syn.includes(x));if(i>=0){m[k]=i;used.add(i)}}
+ for(const[k,,syn]of fields){if(k in m)continue;const i=H.findIndex((x,j)=>!used.has(j)&&syn.some(s=>s.length>=6&&x.includes(s))&&!(place.test(k)&&/mail|owner/.test(x)));if(i>=0){m[k]=i;used.add(i)}}
+ return m}
+function buildLeads(rows,m,o){const keyOf=a=>nh(a.street)+'|'+nh(a.zip||a.city);const seen=new Set(Object.values(S.leads).map(l=>keyOf(l.address||{})));const out=[];let miss=0,dup=0;
+ for(const r of rows){const g=k=>m[k]==null?'':String(r[m[k]]??'').trim();let street=g('street'),city=g('city'),state=g('state'),zip=g('zip');
+  if(street&&!city&&!state&&!zip){const p=street.split(',').map(s=>s.trim());if(p.length>=3){street=p[0];city=p[1];const x=p.slice(2).join(' ').match(/\b([A-Za-z]{2})\b\s*(\d{5}(?:-\d{4})?)?/);if(x){state=x[1];zip=x[2]||''}}}
+  if(!street){miss++;continue}
+  const address={street,city,state:state.length<=2?state.toUpperCase():state,zip,county:g('county').replace(/\s+county$/i,'')};
+  const k=keyOf(address);if(seen.has(k)){dup++;continue}seen.add(k);
+  const tv=g('type'),type=tv?(/land|lot|acre/i.test(tv)?'land':'house'):o.type;
+  const sv=g('source')||o.source,source=SOURCES.find(x=>x.toLowerCase()===sv.toLowerCase())||sv;
+  const n=k=>{const v=g(k);return v===''?'':num(v)};
+  out.push({id:uid('L'),type,stage:'new',createdAt:Date.now(),address,seller:{name:g('name')||[g('first'),g('last')].filter(Boolean).join(' '),phone:g('phone'),email:g('email'),mailing:g('mailing'),source,asking:pn(g('asking'))},prop:{apn:g('apn'),acres:n('acres'),sqft:n('sqft'),beds:n('beds'),baths:n('baths'),notes:g('notes')},deal:type==='land'?{offerPct:30}:{maoPct:70,assignFee:10000},value:{estimate:pn(g('value'))},comps:[],offers:[],photos:[],notes:[{id:uid('N'),at:Date.now(),kind:'Note',text:'Imported from a list'}]})}
+ return{out,miss,dup}}
+function buildBuyers(rows,m){const keyOf=b=>nh(b.name)+'|'+(nh(b.email)||nh(b.phone));const seen=new Set(Object.values(S.buyers).map(keyOf));const out=[];let miss=0,dup=0;
+ for(const r of rows){const g=k=>m[k]==null?'':String(r[m[k]]??'').trim();
+  const sv=g('strategy'),strategy=STRATS.find(x=>x.toLowerCase()===sv.toLowerCase())||'';
+  const b={id:uid('B'),name:g('name')||g('company'),company:g('company'),phone:g('phone'),email:g('email'),markets:g('markets'),minPrice:pn(g('minPrice')),maxPrice:pn(g('maxPrice')),strategy,deals:g('deals'),notes:[sv&&!strategy?'Strategy: '+sv:'',g('notes')].filter(Boolean).join('\n'),pof:/^(y|yes|true|1|x|✓|on file)/i.test(g('pof')),types:[],createdAt:Date.now()};
+  const t=g('types');if(/house|home|sfr|single|residential|multi|condo/i.test(t))b.types.push('house');if(/land|lot|acre/i.test(t))b.types.push('land');
+  if(!b.name){miss++;continue}const k=keyOf(b);if(seen.has(k)){dup++;continue}seen.add(k);out.push(b)}
+ return{out,miss,dup}}
+async function bulkSave(col,items){items.forEach(o=>{o.updatedAt=Date.now();if(col==='leads')o.fin=fin(o);S[col][o.id]=o});render();
+ if(mode==='local'){try{localStorage.setItem('dd-'+col,JSON.stringify(S[col]))}catch(e){}return 0}
+ let i=0,fail=0,done=0;const work=async()=>{while(i<items.length){const o=items[i++];try{await db.collection(col).doc(o.id).set(JSON.parse(JSON.stringify(o)))}catch(e){fail++}done++;setSave('Importing '+done+' of '+items.length+'…')}};
+ await Promise.all([1,2,3,4].map(work));setSave(fail?fail+' imported rows did not save':'All changes saved');return fail}
+function importer(kind){const cfg=IMP[kind];let raw=[],head=[],rows=[],m={},hasHead=true,cut=false,res=null;const o={type:'house',source:''};
+ const setHead=()=>{head=hasHead?raw[0]:[];const r=hasHead?raw.slice(1):raw.slice();cut=r.length>2000;rows=r.slice(0,2000);m=hasHead?guessMap(head,cfg.fields):{}};
+ const step1=()=>{modal(`<h2>Import ${cfg.noun}</h2><p class="muted">Copy the rows from Excel or Google Sheets, header row included, and paste them below. Or choose a CSV file.</p><label class="f">Paste rows<textarea id="imp-t" style="min-height:160px" placeholder="${kind==='leads'?'Address, City, State, Zip, Owner name, Phone':'Name, Company, Phone, Email, Markets, Max price'}"></textarea></label><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><label class="btn" style="cursor:pointer">Choose CSV file<input type="file" id="imp-f" accept=".csv,.tsv,.txt,text/csv" style="display:none"></label><span class="sp"></span><button type="button" class="btn" data-a="mclose">Cancel</button><button type="button" class="btn p" id="imp-n">Next</button></div>`);
+  $('#imp-f').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{start(await f.text())}catch(_){toast('Could not read that file')}};
+  $('#imp-n').onclick=()=>start($('#imp-t').value)};
+ const start=txt=>{raw=parseTable(txt);if(!raw.length){toast('Nothing to import yet. Paste rows or choose a file.');return}hasHead=true;setHead();if(!rows.length){toast('Include a header row and at least one row of data.');return}step2()};
+ const preview=()=>{res=kind==='leads'?buildLeads(rows,m,o):buildBuyers(rows,m);const P=res.out.slice(0,5);
+  const cols=kind==='leads'?[['Address',l=>addr(l)],['Type',l=>l.type==='land'?'Land':'House'],['Seller',l=>l.seller.name],['Phone',l=>l.seller.phone]]:[['Name',b=>b.name],['Phone',b=>b.phone],['Email',b=>b.email],['Markets',b=>b.markets]];
+  $('#imp-p').innerHTML=`<p><b>${res.out.length} ${cfg.noun} ready to import.</b>${res.miss?` <span class="muted">${res.miss} skipped with no ${kind==='leads'?'street address':'name'}.</span>`:''}${res.dup?` <span class="muted">${res.dup} skipped because they are already in your CRM or listed twice.</span>`:''}${cut?' <span class="muted">Only the first 2,000 rows are imported at a time.</span>':''}</p>${P.length?`<div class="scroll"><table><thead><tr>${cols.map(c=>`<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${P.map(x=>`<tr>${cols.map(c=>`<td>${h(c[1](x)||'')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>${res.out.length>5?'<p class="small muted">Showing the first 5.</p>':''}`:''}`;
+  const b=$('#imp-go');b.disabled=!res.out.length;b.textContent='Import '+res.out.length+' '+cfg.noun};
+ const step2=()=>{const width=Math.max(...raw.map(r=>r.length));const ex=i=>{const v=rows.find(r=>r[i])?.[i]||'';return v.length>24?v.slice(0,24)+'…':v};
+  const sel=k=>`<select data-map="${k}"><option value="">Skip</option>${Array.from({length:width},(_,i)=>`<option value="${i}" ${m[k]===i?'selected':''}>${h(head[i]||'Column '+(i+1))}${ex(i)?' (e.g. '+h(ex(i))+')':''}</option>`).join('')}</select>`;
+  modal(`<h2>Match your columns</h2><p class="muted small">We matched what it could. Check each field and change any that are wrong, or set them to Skip.</p><label style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><input type="checkbox" class="chk" id="imp-h" ${hasHead?'checked':''}> First row is column names</label>
+  ${kind==='leads'?`<div class="grid" style="margin-bottom:12px"><label class="f">Type when no column says<select id="imp-ty"><option value="house" ${o.type==='house'?'selected':''}>House</option><option value="land" ${o.type==='land'?'selected':''}>Land</option></select></label><label class="f">Lead source when blank<select id="imp-src"><option value=""></option>${SOURCES.map(s=>`<option ${o.source===s?'selected':''}>${s}</option>`).join('')}</select></label></div>`:''}
+  <div class="grid">${cfg.fields.map(([k,n])=>`<label class="f">${h(n)}${sel(k)}</label>`).join('')}</div><div id="imp-p" style="margin-top:16px"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button type="button" class="btn" id="imp-b">Back</button><span class="sp"></span><button type="button" class="btn" data-a="mclose">Cancel</button><button type="button" class="btn p" id="imp-go">Import</button></div>`);
+  $('#mb').style.width='min(900px,100%)';
+  $('#mb').querySelectorAll('[data-map]').forEach(s=>s.onchange=()=>{const k=s.dataset.map;if(s.value==='')delete m[k];else m[k]=+s.value;preview()});
+  $('#imp-h').onchange=e=>{hasHead=e.target.checked;setHead();step2()};
+  if(kind==='leads'){$('#imp-ty').onchange=e=>{o.type=e.target.value;preview()};$('#imp-src').onchange=e=>{o.source=e.target.value;preview()}}
+  $('#imp-b').onclick=step1;$('#imp-go').onclick=go;preview()};
+ const go=async()=>{if(!res||!res.out.length)return;if(mode==='loading'){toast('Still connecting to your saved data. Try again in a moment.');return}
+  const items=res.out,n=items.length;closeModal();toast('Importing '+n+' '+cfg.noun+'…');const fail=await bulkSave(kind,items);
+  toast(fail?fail+' of '+n+' did not save. Import the list again and the saved ones will be skipped.':'Imported '+n+' '+cfg.noun)};
+ step1()}
+
+/* ---------- events ---------- */
+document.addEventListener('click',async e=>{const t=e.target;
+ const op=t.closest('[data-open]');if(op&&!t.closest('a')){tab='overview';location.hash='lead-'+op.dataset.open;return}
+ const by=t.closest('[data-buyer]');if(by){buyerForm(JSON.parse(JSON.stringify(S.buyers[by.dataset.buyer])));return}
+ if(t.closest('[data-zoom]')){$('#lbimg').src=t.closest('[data-zoom]').dataset.zoom;$('#lb').classList.add('on');return}
+ if(t.closest('#lb')){$('#lb').classList.remove('on');return}
+ if(t===$('#jk')||t.closest('[data-a="close"]')){location.hash=view;return}
+ if(t===$('#modal')||t.closest('[data-a="mclose"]')){closeModal();return}
+ const tb=t.closest('[data-tab]');if(tb){tab=tb.dataset.tab;renderJacket();return}
+ const kd=t.closest('[data-kind]');if(kd){kd.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===kd));return}
+ const dt=t.closest('[data-deltask]');if(dt){drop('tasks',dt.dataset.deltask);render();return}
+ const l=openId&&S.leads[openId];
+ const lc=x=>JSON.parse(JSON.stringify(x));
+ const dc=t.closest('[data-delcomp]');if(dc&&l){const n=lc(l);n.comps=n.comps.filter(c=>c.id!==dc.dataset.delcomp);persist('leads',n);renderJacket();return}
+ const dof=t.closest('[data-deloffer]');if(dof&&l){const n=lc(l);n.offers=n.offers.filter(c=>c.id!==dof.dataset.deloffer);persist('leads',n);renderJacket();return}
+ const dp=t.closest('[data-delphoto]');if(dp&&l){const n=lc(l);const p=n.photos.find(x=>x.id===dp.dataset.delphoto);n.photos=n.photos.filter(x=>x!==p);persist('leads',n);renderJacket();try{if(p?.assetId)await assets.delete(p.assetId)}catch(_){}return}
+ const cv=t.closest('[data-cover]');if(cv&&l){const n=lc(l);const i=n.photos.findIndex(x=>x.id===cv.dataset.cover);n.photos.unshift(...n.photos.splice(i,1));persist('leads',n);renderJacket();return}
+ const a=t.closest('[data-a]')?.dataset.a;if(!a)return;
+ if(a==='new-lead')newLead();
+ else if(a==='new-buyer')buyerForm();
+ else if(a==='import-leads')importer('leads');
+ else if(a==='import-buyers')importer('buyers');
+ else if(a==='board-type'){boardType=t.closest('[data-k]').dataset.k;render()}
+ else if(a==='del-lead'&&l)ask('Delete '+(l.address?.street||'this lead')+'?',()=>{Object.values(S.tasks).filter(x=>x.leadId===l.id).forEach(x=>drop('tasks',x.id));drop('leads',l.id);location.hash=view});
+ else if(a==='use-comps'&&l){const n=lc(l),v=Math.round(num(t.dataset.v));n.deal=n.deal||{};if(l.type==='land')n.deal.pricePerAcre=v;else{if(!num(l.prop?.sqft)){toast('Add the square feet on the Property tab first');return}n.deal.arv=Math.round(v*num(l.prop.sqft))}persist('leads',n);tab='numbers';renderJacket();toast(l.type==='land'?'Price per acre updated':'ARV updated')}
+ else if(a==='clear-samples')ask('Remove all sample leads, buyers and tasks?',()=>{for(const c of Object.keys(S))Object.values(S[c]).filter(x=>x.sample).forEach(x=>drop(c,x.id));render()});
+ else if(a==='copy-csv'||a==='copy-json'){const L=Object.values(S.leads);let out;
+  if(a==='copy-json')out=JSON.stringify(L.map(l=>({id:l.id,address:addr(l),...l.fin})),null,2);
+  else{const cols=[['Address',addr],['Type',l=>l.type],['Stage',l=>SN[l.stage]],['Seller',l=>l.seller?.name],['Phone',l=>l.seller?.phone],['Motivation',l=>l.seller?.motivation],['Source',l=>l.seller?.source],['Est value',l=>l.value?.estimate],['Purchase',l=>l.fin?.purchasePrice],['Sale',l=>l.fin?.salePrice],['Profit',l=>l.fin?.expectedProfit],['Close date',l=>l.deal?.closeDate]];out=[cols.map(c=>c[0]).join('\t'),...L.map(l=>cols.map(c=>String(c[1](l)??'').replace(/\s+/g,' ')).join('\t'))].join('\n')}
+  try{await navigator.clipboard.writeText(out);toast('Copied. Paste it into your sheet.')}catch(_){toast('Your browser blocked copying.')}}
+});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.task){const o={...S.tasks[t.dataset.task],done:t.checked,doneAt:t.checked?Date.now():null};persist('tasks',o);render();return}
+ if(t.dataset.a==='stage'&&openId){const l=JSON.parse(JSON.stringify(S.leads[openId]));const from=l.stage;l.stage=t.value;l.notes=l.notes||[];l.notes.push({id:uid('N'),at:Date.now(),kind:'Stage',text:'Moved from '+SN[from]+' to '+SN[t.value]});if(t.value==='closed'&&!l.deal?.closeDate){l.deal=l.deal||{};l.deal.closeDate=today()}persist('leads',l);render();return}
+ if(t.id==='pfile')upload([...t.files]);
+ if(['ft','fs','fo'].includes(t.id)){flt[{ft:'type',fs:'stage',fo:'sort'}[t.id]]=t.value;render()}
+ if(t.dataset.f&&t.tagName==='SELECT')fieldChange(t)});
+document.addEventListener('input',e=>{const t=e.target;if(t.id==='fq'){flt.q=t.value;render();const q=$('#fq');q.focus();q.setSelectionRange(q.value.length,q.value.length);return}
+ if(t.dataset.f&&t.tagName!=='SELECT')fieldChange(t)});
+function fieldChange(t){const l=S.leads[openId];if(!l)return;let v=t.value;if(t.dataset.n)v=v===''?'':num(v);if(t.dataset.f==='seller.motivation')v=v===''?0:+v;if(t.dataset.f==='address.state')v=v.toUpperCase();
+ const n=JSON.parse(JSON.stringify(l));sp(n,t.dataset.f,v);persist('leads',n);
+ const c=$('#calc');if(c)c.innerHTML=calcBox(n);
+ if(t.dataset.f.startsWith('address.')){$('#jaddr').textContent=n.address.street||'Untitled lead';$('#jsub').textContent=[n.address.city,n.address.state,n.address.zip].filter(Boolean).join(', ')+(n.address.county?' · '+n.address.county+' County':'')}
+ if(t.dataset.f==='nextFollowUp')render()}
+document.addEventListener('submit',e=>{const f=e.target,id=f.id;if(!['taskform','ltaskform','compform','offerform','noteform'].includes(id))return;e.preventDefault();const d=Object.fromEntries(new FormData(f));
+ if(id==='taskform'||id==='ltaskform'){persist('tasks',{id:uid('T'),title:d.title.trim(),due:d.due||'',leadId:id==='ltaskform'?openId:d.leadId||'',done:false,createdAt:Date.now()});id==='ltaskform'?renderJacket():render();return}
+ const l=JSON.parse(JSON.stringify(S.leads[openId]));
+ if(id==='compform'){if(d.link&&!safeUrl(d.link))d.link='';l.comps=l.comps||[];l.comps.push({id:uid('C'),...d,price:num(d.price)})}
+ if(id==='offerform'){l.offers=l.offers||[];l.offers.push({id:uid('O'),...d,amount:num(d.amount)});l.deal=l.deal||{};l.deal.offer=num(d.amount);if(d.status==='Accepted')l.deal.contractPrice=num(d.amount);if(l.stage==='new'||l.stage==='contacted'||l.stage==='appt')l.stage='offer';l.notes=l.notes||[];l.notes.push({id:uid('N'),at:Date.now(),kind:'Offer',text:'Offer '+money(num(d.amount))+' ('+d.status+')'})}
+ if(id==='noteform'){l.notes=l.notes||[];l.notes.push({id:uid('N'),at:Date.now(),kind:f.querySelector('[data-kind].on')?.dataset.kind||'Note',text:d.text.trim()})}
+ persist('leads',l);renderJacket()});
+async function upload(files){if(!assets||!files.length)return;toast('Uploading '+files.length+' photo'+(files.length>1?'s':'')+'…');
+ for(const f of files){try{const r=await assets.upload(f);const n=JSON.parse(JSON.stringify(S.leads[openId]));n.photos=n.photos||[];n.photos.push({id:uid('P'),assetId:r.id,url:r.url||('/_blob/'+r.id)});persist('leads',n);renderJacket()}catch(err){toast('Upload failed: '+(err.message||err))}}}
+document.addEventListener('dragover',e=>{const z=e.target.closest('#dz');if(z){e.preventDefault();return}const c=e.target.closest('.col');if(c&&drag){e.preventDefault();document.querySelectorAll('.col.drop').forEach(x=>x!==c&&x.classList.remove('drop'));c.classList.add('drop')}});
+document.addEventListener('drop',e=>{const z=e.target.closest('#dz');if(z){e.preventDefault();upload([...e.dataTransfer.files].filter(f=>f.type.startsWith('image/')));return}
+ const c=e.target.closest('.col');if(c&&drag){e.preventDefault();const l=JSON.parse(JSON.stringify(S.leads[drag]));if(l.stage!==c.dataset.stage){l.notes=l.notes||[];l.notes.push({id:uid('N'),at:Date.now(),kind:'Stage',text:'Moved from '+SN[l.stage]+' to '+SN[c.dataset.stage]});l.stage=c.dataset.stage;persist('leads',l)}drag=null;render()}});
+let drag=null;
+document.addEventListener('dragstart',e=>{const c=e.target.closest?.('.lc');if(c){drag=c.dataset.open;e.dataTransfer.effectAllowed='move'}});
+document.addEventListener('dragend',()=>{drag=null;document.querySelectorAll('.col.drop').forEach(x=>x.classList.remove('drop'))});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#lb').classList.contains('on'))$('#lb').classList.remove('on');else if($('#modal').classList.contains('on'))closeModal();else if(openId)location.hash=view}});
+route();boot();
+}
+</script>
+</body>
+</html>
