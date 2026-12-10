@@ -1,0 +1,25 @@
+# One-click setup for Render (Blueprint). Creates the website and its database.
+databases:
+  - name: deal-desk-db
+    plan: basic-256mb        # about $6/month. Free databases are deleted after 30 days, so don't use free for real leads.
+    postgresMajorVersion: "16"
+
+services:
+  - type: web
+    name: deal-desk
+    runtime: node
+    plan: free               # free sleeps after 15 min idle (about 1 min to wake). Change to "starter" ($7/month) to keep it always on.
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: deal-desk-db
+          property: connectionString
+      - key: APP_PASSWORD
+        sync: false            # Render asks you to type your login password during setup
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: NODE_VERSION
+        value: "22"
